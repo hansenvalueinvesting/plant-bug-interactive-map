@@ -1453,8 +1453,8 @@ function buildMap() {
     // preferCanvas renders vector markers to a single <canvas> instead of one
     // DOM node each — essential for thousands of points to stay responsive.
     leafletMap = L.map('map', { zoomControl: true, preferCanvas: true });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      attribution: '© OpenStreetMap © CARTO',
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19
     }).addTo(leafletMap);
   }
