@@ -348,8 +348,8 @@
   .map-mode-btn + .map-mode-btn { border-left: 1px solid var(--border, #e0ded8); }
   .map-mode-btn.active { background: #1a1917; color: #fff; }
 
-  /* Genus color legend */
-  .map-genus-legend {
+  /* Arthropod group color legend */
+  .map-group-legend {
     position: absolute;
     bottom: 24px;
     left: 12px;
@@ -735,7 +735,7 @@
         <button type="button" class="map-clip-btn" id="clip-btn">Clip Location</button>
         <button type="button" class="map-clip-btn clip-clear" id="clip-clear-btn">Clear Clip ✕</button>
       </div>
-      <div class="map-genus-legend" id="map-genus-legend"></div>
+      <div class="map-group-legend" id="map-group-legend"></div>
       <div class="clip-overlay" id="clip-overlay">
         <div class="clip-rect" id="clip-rect"></div>
       </div>
@@ -867,46 +867,30 @@ function rebuildActivityColors() {
   ACTIVITY_BG['-']    = '#f2f1ed';
 }
 
-// Genus of an arthropod taxon: the first word of a binomial/"Genus sp." name,
-// or a single-word name that isn't a rank above genus (family, tribe, order…).
-// Taxa identified only above genus return '-'.
-const ABOVE_GENUS_SUFFIX = /(idae|inae|ini|oidea|ptera|morpha|ae)$/i;
-const ABOVE_GENUS_NAMES = new Set(['arachnida','apocrita','auchenorrhyncha','brachycera',
-  'psocodea','symphyta','chrysophyta','dendryphantina','insecta','arthropoda']);
-function genusOf(taxon) {
-  if (!taxon || taxon === '-') return '-';
-  const words = taxon.split(/\s+/);
-  const g = words[0].charAt(0).toUpperCase() + words[0].slice(1).toLowerCase();
-  if (words.length > 1) return g;
-  if (ABOVE_GENUS_SUFFIX.test(g) || ABOVE_GENUS_NAMES.has(g.toLowerCase())) return '-';
-  return g;
-}
-
-// Geo map colors: the most frequent genera among the visible points each get a
-// distinct color; remaining genera share one color; taxa not identified to
-// genus get gray.
-const GENUS_PALETTE = [
+// Geo map colors: the most frequent arthropod groups among the visible points
+// each get a distinct color; remaining groups share one color; rows with no
+// group get gray.
+const GROUP_PALETTE = [
   '#c1440e','#1d5fa0','#2d6a4f','#7a4a93','#d4a017','#0f8b8d',
   '#c43a6e','#b5651d','#4a5fa5','#3c6e47','#e07a5f','#8b3a62',
 ];
-const GENUS_OTHER   = 'other';
-const GENUS_COLOR_OTHER = '#c9a98a';
-const GENUS_COLOR_NONE  = '#8a8880';
+const GROUP_COLOR_OTHER = '#c9a98a';
+const GROUP_COLOR_NONE  = '#8a8880';
 
-// Returns { colorOf(genus) -> hex, legend: [{label,color,count}] } for pts.
-function buildGenusColors(pts) {
+// Returns { colorOf(group) -> hex, legend: [{label,color,count}] } for pts.
+function buildGroupColors(pts) {
   const counts = new Map();
-  for (const d of pts) counts.set(d.genus, (counts.get(d.genus) || 0) + 1);
+  for (const d of pts) counts.set(d.group, (counts.get(d.group) || 0) + 1);
   const ranked = [...counts.entries()].filter(([g]) => g !== '-')
     .sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const top = new Map(ranked.slice(0, GENUS_PALETTE.length).map(([g], i) => [g, GENUS_PALETTE[i]]));
-  const colorOf = g => g === '-' ? GENUS_COLOR_NONE : (top.get(g) || GENUS_COLOR_OTHER);
-  const legend = ranked.slice(0, GENUS_PALETTE.length)
-    .map(([g, n]) => ({ label: g, color: top.get(g), count: n, italic: true }));
-  const otherN = ranked.slice(GENUS_PALETTE.length).reduce((t, [, n]) => t + n, 0);
-  const otherK = Math.max(0, ranked.length - GENUS_PALETTE.length);
-  if (otherN) legend.push({ label: `Other genera (${otherK})`, color: GENUS_COLOR_OTHER, count: otherN });
-  if (counts.get('-')) legend.push({ label: 'Not ID’d to genus', color: GENUS_COLOR_NONE, count: counts.get('-') });
+  const top = new Map(ranked.slice(0, GROUP_PALETTE.length).map(([g], i) => [g, GROUP_PALETTE[i]]));
+  const colorOf = g => g === '-' ? GROUP_COLOR_NONE : (top.get(g) || GROUP_COLOR_OTHER);
+  const legend = ranked.slice(0, GROUP_PALETTE.length)
+    .map(([g, n]) => ({ label: g, color: top.get(g), count: n }));
+  const otherN = ranked.slice(GROUP_PALETTE.length).reduce((t, [, n]) => t + n, 0);
+  const otherK = Math.max(0, ranked.length - GROUP_PALETTE.length);
+  if (otherN) legend.push({ label: `Other groups (${otherK})`, color: GROUP_COLOR_OTHER, count: otherN });
+  if (counts.get('-')) legend.push({ label: 'Unknown group', color: GROUP_COLOR_NONE, count: counts.get('-') });
   return { colorOf, legend };
 }
 
@@ -963,7 +947,6 @@ function processData(raw) {
       lon:        parseFloat(r[col.lon]) || null,
       plant:      clean(r[col.plant]),
       insect:     clean(r[col.insect]),
-      genus:      genusOf(clean(r[col.insect])),
       group:      clean(r[col.group]),
       activity:   activity,
       activities: splitMulti(activity),
@@ -1511,7 +1494,7 @@ function buildMap() {
     : 'Upload a spreadsheet to see locations';
   document.getElementById('map').style.display = pts.length ? 'block' : 'none';
   document.getElementById('map-mode-toggle').style.display = pts.length ? 'flex' : 'none';
-  if (!pts.length) document.getElementById('map-genus-legend').style.display = 'none';
+  if (!pts.length) document.getElementById('map-group-legend').style.display = 'none';
   // The clip control stays available whenever there are points to clip, or a
   // clip is already active (so it can be cleared even if it matches nothing).
   document.getElementById('map-clip-control').style.display =
@@ -1533,14 +1516,14 @@ function buildMap() {
   if (heatLayer)   heatLayer.remove();
   markerLayer = L.layerGroup();
 
-  // Color pins and heat by arthropod genus. Group points by color so the
+  // Color pins and heat by arthropod group. Group points by color so the
   // heatmap is tinted the same as the pins (one heat layer per color).
-  const { colorOf, legend } = buildGenusColors(pts);
-  renderGenusLegend(legend);
+  const { colorOf, legend } = buildGroupColors(pts);
+  renderGroupLegend(legend);
   const heatByColor = new Map();
 
   pts.forEach(d => {
-    const color = colorOf(d.genus);
+    const color = colorOf(d.group);
     const bg    = hexToBg(color);
     const marker = L.circleMarker([d.lat, d.lon], {
       radius: 6,
@@ -1557,7 +1540,7 @@ function buildMap() {
       <div class="popup-row"><b>Date:</b> ${d.date ? fmtDate(d.date) : '—'}</div>
       <div class="popup-row"><b>Qty:</b> ${d.qty} &nbsp; <b>Stage:</b> ${d.stage}</div>
       <div class="popup-row"><b>Activity:</b> ${d.activity === '-' ? 'Unknown' : d.activity}</div>
-      <div><span class="popup-activity" style="background:${bg};color:${color}">${d.genus === '-' ? 'Not ID’d to genus' : `<i>${d.genus}</i>`}</span></div>
+      <div><span class="popup-activity" style="background:${bg};color:${color}">${d.group === '-' ? 'Unknown group' : d.group}</span></div>
     `);
     markerLayer.addLayer(marker);
 
@@ -1567,7 +1550,7 @@ function buildMap() {
 
   // One single-hue heat layer per color. simpleheat encodes point density
   // in the pixel alpha, so a flat one-color gradient renders denser areas as
-  // a more opaque patch of that genus's color — matching the pin colors.
+  // a more opaque patch of that group's color — matching the pin colors.
   heatLayer = L.layerGroup();
   for (const [color, latlngs] of heatByColor) {
     heatLayer.addLayer(L.heatLayer(latlngs, {
@@ -1603,11 +1586,11 @@ function buildMap() {
   }
 }
 
-function renderGenusLegend(items) {
-  const el = document.getElementById('map-genus-legend');
-  el.innerHTML = '<div class="map-legend-title">Arthropod genus</div>' + items.map(it =>
+function renderGroupLegend(items) {
+  const el = document.getElementById('map-group-legend');
+  el.innerHTML = '<div class="map-legend-title">Arthropod group</div>' + items.map(it =>
     `<div class="map-legend-row"><span class="map-legend-dot" style="background:${it.color}"></span>` +
-    `<span class="map-legend-label">${it.italic ? `<i>${it.label}</i>` : it.label}</span>` +
+    `<span class="map-legend-label">${it.label}</span>` +
     `<span class="map-legend-count">${it.count}</span></div>`).join('');
   el.style.display = items.length ? 'block' : 'none';
 }
