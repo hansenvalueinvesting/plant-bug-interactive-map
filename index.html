@@ -348,6 +348,29 @@
   .map-mode-btn + .map-mode-btn { border-left: 1px solid var(--border, #e0ded8); }
   .map-mode-btn.active { background: #1a1917; color: #fff; }
 
+  /* Arthropod group color legend */
+  .map-group-legend {
+    position: absolute;
+    bottom: 24px;
+    left: 12px;
+    z-index: 500;
+    display: none;
+    max-height: calc(100% - 120px);
+    overflow-y: auto;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e0ded8);
+    border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    padding: 8px 10px;
+    font-size: 12px;
+    min-width: 170px;
+  }
+  .map-legend-title { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); margin-bottom: 6px; }
+  .map-legend-row { display: flex; align-items: center; gap: 7px; padding: 2px 0; }
+  .map-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.15); }
+  .map-legend-label { flex: 1; }
+  .map-legend-count { font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+
   /* Clip-location control + drawing overlay */
   .map-clip-control {
     position: absolute;
@@ -712,6 +735,7 @@
         <button type="button" class="map-clip-btn" id="clip-btn">Clip Location</button>
         <button type="button" class="map-clip-btn clip-clear" id="clip-clear-btn">Clear Clip ✕</button>
       </div>
+      <div class="map-group-legend" id="map-group-legend"></div>
       <div class="clip-overlay" id="clip-overlay">
         <div class="clip-rect" id="clip-rect"></div>
       </div>
@@ -843,6 +867,31 @@ function rebuildActivityColors() {
   ACTIVITY_BG['-']    = '#f2f1ed';
 }
 
+// Geo map colors: colors are assigned by rank, not by group name, so any sheet
+// (with any number of groups) works. The 10 most frequent groups among the
+// visible points each get a palette color; every other point (remaining groups
+// and rows with no group) is gray and listed as "Other".
+const GROUP_PALETTE = [
+  '#c1440e','#1d5fa0','#2d6a4f','#7a4a93','#d4a017',
+  '#0f8b8d','#c43a6e','#b5651d','#4a5fa5','#e07a5f',
+];
+const GROUP_COLOR_OTHER = '#8a8880';
+
+// Returns { colorOf(group) -> hex, legend: [{label,color,count}] } for pts.
+function buildGroupColors(pts) {
+  const counts = new Map();
+  for (const d of pts) counts.set(d.group, (counts.get(d.group) || 0) + 1);
+  const ranked = [...counts.entries()].filter(([g]) => g !== '-')
+    .sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const topRanked = ranked.slice(0, GROUP_PALETTE.length);
+  const top = new Map(topRanked.map(([g], i) => [g, GROUP_PALETTE[i]]));
+  const colorOf = g => top.get(g) || GROUP_COLOR_OTHER;
+  const legend = topRanked.map(([g, n]) => ({ label: g, color: top.get(g), count: n }));
+  const otherN = pts.length - topRanked.reduce((t, [, n]) => t + n, 0);
+  if (otherN) legend.push({ label: 'Other', color: GROUP_COLOR_OTHER, count: otherN });
+  return { colorOf, legend };
+}
+
 // ═══════════════════════════════════════════════════
 // FILE UPLOAD
 // ═══════════════════════════════════════════════════
@@ -909,7 +958,7 @@ function processData(raw) {
   // Collect unique groups (include '-' so blank-group rows are explicitly
   // filterable via an "Unknown" checkbox, otherwise unchecking every group
   // still wouldn't hide them).
-  const groups = [...new Set(allData.map(d => d.group))].sort(filterSort);
+  const groups = sortByCount(d => [d.group]);
   activeGroups = new Set(groups);
   activeInsects = new Set(allData.map(d => d.insect));
   activePlants = new Set(allData.map(d => d.plant));
@@ -959,19 +1008,20 @@ function splitMulti(s) {
     .map(x => x.toLowerCase() === 'unidentified' ? '-' : x);
 }
 
-// Sort order: 'Other' second-to-last, '-' (Unknown) last, rest alphabetical.
-function filterSort(a, b) {
-  const rank = v => v === '-' ? 2 : v.toLowerCase() === 'other' ? 1 : 0;
-  const ra = rank(a), rb = rank(b);
-  if (ra !== rb) return ra - rb;
-  return a.localeCompare(b);
+// Unique values of a filter dimension, ordered by number of observations
+// (most first; ties alphabetical). '-' (Unknown / No date) and 'Other' stay at
+// the bottom. getVals returns a row's value(s) for that dimension.
+function sortByCount(getVals) {
+  const counts = new Map();
+  for (const d of allData) for (const v of new Set(getVals(d))) counts.set(v, (counts.get(v) || 0) + 1);
+  return [...counts.keys()].sort((a, b) => compareByCount(a, counts.get(a), b, counts.get(b)));
 }
 
-// Years sort newest-first, with '-' (no date) always last.
-function yearSort(a, b) {
-  if (a === '-') return 1;
-  if (b === '-') return -1;
-  return Number(b) - Number(a);
+// Option order: options with observations before empty ones; '-' and 'Other'
+// at the bottom; then most observations first; ties alphabetical.
+function compareByCount(a, na, b, nb) {
+  const rank = v => v === '-' ? 2 : v.toLowerCase() === 'other' ? 1 : 0;
+  return (!na - !nb) || rank(a) - rank(b) || nb - na || a.localeCompare(b);
 }
 
 // ═══════════════════════════════════════════════════
@@ -982,30 +1032,30 @@ function buildFilters(groups) {
   buildCheckFilter('group-filters', 'group-select-all', 'group', groups,
     () => activeGroups, s => activeGroups = s);
 
-  const insects = [...new Set(allData.map(d => d.insect))].sort(filterSort);
+  const insects = sortByCount(d => [d.insect]);
   buildCheckFilter('insect-filters', 'insect-select-all', 'insect', insects,
     () => activeInsects, s => activeInsects = s);
 
-  const plants = [...new Set(allData.map(d => d.plant))].sort(filterSort);
+  const plants = sortByCount(d => [d.plant]);
   buildCheckFilter('plant-filters', 'plant-select-all', 'plant', plants,
     () => activePlants, s => activePlants = s);
 
-  const phenologies = [...new Set(allData.flatMap(d => d.phenologies))].sort(filterSort);
+  const phenologies = sortByCount(d => d.phenologies);
   buildCheckFilter('phenology-filters', 'phenology-select-all', 'phenology', phenologies,
     () => activePhenology, s => activePhenology = s);
 
-  const stages = [...new Set(allData.map(d => d.stage))].sort(filterSort);
+  const stages = sortByCount(d => [d.stage]);
   buildCheckFilter('stage-filters', 'stage-select-all', 'stage', stages,
     () => activeStages, s => activeStages = s);
 
-  const years = [...new Set(allData.map(d => d.year))].sort(yearSort);
+  const years = sortByCount(d => [d.year]);
   buildCheckFilter('year-filters', 'year-select-all', 'year', years,
     () => activeYears, s => activeYears = s, 'No date');
 
   // ── Activities ──
   const aWrap = document.getElementById('activity-filters');
   aWrap.innerHTML = '';
-  const activities = [...new Set(allData.flatMap(d => d.activities))].sort(filterSort);
+  const activities = sortByCount(d => d.activities);
   const aAll = makeSelectAllRow('activity-select-all', () => {
     const checked = document.getElementById('activity-select-all').checked;
     activeActivities = new Set(checked ? activities : []);
@@ -1085,23 +1135,28 @@ const FILTER_DIMS = [
   { key:'year',      wrapId:'year-filters',      values:d=>[d.year],      pred:d=>activeYears.has(d.year) },
 ];
 
-// Gray out, in every filter group, the options that have no observation once
-// all the OTHER filter groups (and any location clip) are applied. This guides
-// the user toward selections that actually narrow the data. A dimension's own
-// selection is ignored when computing its availability, so toggling a value off
-// never hides its siblings.
+// For every filter group, count each option's observations once all the OTHER
+// filter groups (and any location clip) are applied, then re-sort the options
+// by that count (most first) and gray out those with none. A dimension's own
+// selection is ignored, so toggling a value off never hides or reorders by its
+// siblings' selection state.
 function refreshFilterAvailability() {
   FILTER_DIMS.forEach(dim => {
-    const allowed = new Set(
-      allData
-        .filter(d => inClip(d) && FILTER_DIMS.every(o => o.key === dim.key || o.pred(d)))
-        .flatMap(dim.values)
-    );
-    document.querySelectorAll(`#${dim.wrapId} input[data-${dim.key}]`).forEach(input => {
-      const empty = !allowed.has(input.dataset[dim.key]);
-      input.disabled = empty;
-      input.parentElement.classList.toggle('filter-empty', empty);
+    const counts = new Map();
+    for (const d of allData) {
+      if (!inClip(d) || !FILTER_DIMS.every(o => o.key === dim.key || o.pred(d))) continue;
+      for (const v of new Set(dim.values(d))) counts.set(v, (counts.get(v) || 0) + 1);
+    }
+    const wrap = document.getElementById(dim.wrapId);
+    const labels = [...wrap.querySelectorAll(`input[data-${dim.key}]`)].map(input => {
+      const v = input.dataset[dim.key];
+      const n = counts.get(v) || 0;
+      input.disabled = !n;
+      input.parentElement.classList.toggle('filter-empty', !n);
+      return { el: input.parentElement, v, n };
     });
+    labels.sort((a, b) => compareByCount(a.v, a.n, b.v, b.n))
+      .forEach(l => wrap.appendChild(l.el));   // select-all row stays first
   });
 }
 
@@ -1443,6 +1498,7 @@ function buildMap() {
     : 'Upload a spreadsheet to see locations';
   document.getElementById('map').style.display = pts.length ? 'block' : 'none';
   document.getElementById('map-mode-toggle').style.display = pts.length ? 'flex' : 'none';
+  if (!pts.length) document.getElementById('map-group-legend').style.display = 'none';
   // The clip control stays available whenever there are points to clip, or a
   // clip is already active (so it can be cleared even if it matches nothing).
   document.getElementById('map-clip-control').style.display =
@@ -1464,14 +1520,15 @@ function buildMap() {
   if (heatLayer)   heatLayer.remove();
   markerLayer = L.layerGroup();
 
-  // Group points by activity so the heatmap can be tinted with the same
-  // ACTIVITY_COLOR used for the pins (one heat layer per activity).
-  const heatByActivity = new Map();
+  // Color pins and heat by arthropod group. Group points by color so the
+  // heatmap is tinted the same as the pins (one heat layer per color).
+  const { colorOf, legend } = buildGroupColors(pts);
+  renderGroupLegend(legend);
+  const heatByColor = new Map();
 
   pts.forEach(d => {
-    const act   = d.activities[0];
-    const color = ACTIVITY_COLOR[act] || ACTIVITY_COLOR['-'];
-    const bg    = ACTIVITY_BG[act]    || ACTIVITY_BG['-'];
+    const color = colorOf(d.group);
+    const bg    = hexToBg(color);
     const marker = L.circleMarker([d.lat, d.lon], {
       radius: 6,
       color: '#fff',
@@ -1486,21 +1543,20 @@ function buildMap() {
       <div class="popup-row"><b>Plant:</b> ${d.plant}</div>
       <div class="popup-row"><b>Date:</b> ${d.date ? fmtDate(d.date) : '—'}</div>
       <div class="popup-row"><b>Qty:</b> ${d.qty} &nbsp; <b>Stage:</b> ${d.stage}</div>
-      <div><span class="popup-activity" style="background:${bg};color:${color}">${d.activity === '-' ? 'Unknown' : d.activity}</span></div>
+      <div class="popup-row"><b>Activity:</b> ${d.activity === '-' ? 'Unknown' : d.activity}</div>
+      <div><span class="popup-activity" style="background:${bg};color:${color}">${d.group === '-' ? 'Unknown group' : d.group}</span></div>
     `);
     markerLayer.addLayer(marker);
 
-    const key = act || '-';
-    if (!heatByActivity.has(key)) heatByActivity.set(key, []);
-    heatByActivity.get(key).push([d.lat, d.lon, Math.min(d.qty, 5)]);
+    if (!heatByColor.has(color)) heatByColor.set(color, []);
+    heatByColor.get(color).push([d.lat, d.lon, Math.min(d.qty, 5)]);
   });
 
-  // One single-hue heat layer per activity. simpleheat encodes point density
+  // One single-hue heat layer per color. simpleheat encodes point density
   // in the pixel alpha, so a flat one-color gradient renders denser areas as
-  // a more opaque patch of that activity's color — matching the pin colors.
+  // a more opaque patch of that group's color — matching the pin colors.
   heatLayer = L.layerGroup();
-  for (const [act, latlngs] of heatByActivity) {
-    const color = ACTIVITY_COLOR[act] || ACTIVITY_COLOR['-'];
+  for (const [color, latlngs] of heatByColor) {
     heatLayer.addLayer(L.heatLayer(latlngs, {
       radius: 22,
       blur: 18,
@@ -1532,6 +1588,15 @@ function buildMap() {
     }
     leafletMap.fitBounds([[lat0-0.02, lon0-0.02], [lat1+0.02, lon1+0.02]]);
   }
+}
+
+function renderGroupLegend(items) {
+  const el = document.getElementById('map-group-legend');
+  el.innerHTML = '<div class="map-legend-title">Arthropod group</div>' + items.map(it =>
+    `<div class="map-legend-row"><span class="map-legend-dot" style="background:${it.color}"></span>` +
+    `<span class="map-legend-label">${it.label}</span>` +
+    `<span class="map-legend-count">${it.count}</span></div>`).join('');
+  el.style.display = items.length ? 'block' : 'none';
 }
 
 // Show whichever layer matches the current mode without rebuilding the data.
@@ -1605,6 +1670,7 @@ function clearClip(rebuild = true) {
   const clearBtn = document.getElementById('clip-clear-btn');
   if (clearBtn) clearBtn.style.display = 'none';
   if (rebuild) {
+    refreshFilterAvailability();
     graphDirty = mapDirty = true;
     rawRendered = false;
     refreshViews();
@@ -1660,6 +1726,7 @@ function finalizeClip(a, b) {
   };
   exitClipMode();
   document.getElementById('clip-clear-btn').style.display = 'block';
+  refreshFilterAvailability();
 
   // Rebuild everything against the clip, then jump to the interaction map so
   // the user immediately sees the network for that location.
