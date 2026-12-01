@@ -349,6 +349,44 @@
   .map-mode-btn + .map-mode-btn { border-left: 1px solid var(--border, #e0ded8); }
   .map-mode-btn.active { background: #1a1917; color: #fff; }
 
+
+  /* ── PhenoActivity ── */
+  .pheno-wrap { flex: 1; overflow: auto; background: var(--bg); position: relative; }
+  #pheno-body { padding: 20px 24px 40px; max-width: 1200px; }
+  .pheno-intro { font-size: 12px; font-family: var(--mono); color: var(--text-3); margin-bottom: 14px; }
+  .pheno-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; margin-bottom: 18px; }
+  .pheno-card h2 { font-size: 15px; font-weight: 600; color: var(--text); }
+  .pheno-card h3 { font-size: 12.5px; font-weight: 500; color: var(--text-2); margin: 16px 0 4px; }
+  .pheno-sub { font-size: 12px; color: var(--text-3); margin: 2px 0 10px; }
+  .pheno-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .pheno-mode { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .pheno-mode-btn { border: none; background: transparent; padding: 6px 12px; font-family: var(--mono); font-size: 12px; color: var(--text-2); cursor: pointer; }
+  .pheno-mode-btn + .pheno-mode-btn { border-left: 1px solid var(--border); }
+  .pheno-mode-btn.active { background: #1a1917; color: #fff; }
+  .pheno-scroll { overflow-x: auto; }
+  .pheno-scroll svg { display: block; }
+  .pheno-axis { font-family: var(--sans); font-size: 11.5px; fill: var(--text-2); }
+  .pheno-total, .pheno-tick { font-family: var(--mono); font-size: 10.5px; fill: var(--text-3); }
+  .pheno-grid { stroke: var(--border); stroke-width: 1; }
+  .pheno-cell { cursor: pointer; }
+  .pheno-cell:hover, .pheno-cell.selected { stroke: #1a1917; stroke-width: 1.5; }
+  .pheno-cell-label { font-family: var(--mono); font-size: 10px; text-anchor: middle; pointer-events: none; }
+  .pheno-seg-label { font-family: var(--mono); font-size: 10px; fill: #fff; text-anchor: middle; pointer-events: none; }
+  .pheno-seg:hover { stroke: #1a1917; stroke-width: 1.5; }
+  .pheno-heat-legend { display: flex; align-items: center; gap: 2px; font-family: var(--mono); font-size: 10.5px; color: var(--text-3); margin: 4px 0 6px; }
+  .pheno-heat-legend span:first-child { margin-right: 6px; }
+  .pheno-heat-legend span:last-child { margin-left: 6px; }
+  .pheno-ramp { width: 22px; height: 10px; border-radius: 2px; }
+  .pheno-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--text-2); margin: 4px 0 10px; }
+  .pheno-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .pheno-swatch { width: 10px; height: 10px; border-radius: 2px; }
+  .pheno-tip { position: fixed; z-index: 1000; display: none; pointer-events: none; background: #1a1917; color: #fff; font-size: 12px; line-height: 1.5; padding: 7px 10px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); max-width: 280px; }
+  .pheno-list-head { font-size: 12.5px; color: var(--text-2); margin: 14px 0 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pheno-list-close { border: 1px solid var(--border); background: var(--surface); border-radius: 6px; padding: 3px 10px; font-family: var(--mono); font-size: 11px; color: var(--text-2); cursor: pointer; }
+  .pheno-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .pheno-table th { text-align: left; font-weight: 500; color: var(--text-3); font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .pheno-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); color: var(--text-2); }
+  .pheno-table a { color: var(--accent); }
   /* Arthropod group color legend */
   .map-group-legend {
     position: absolute;
@@ -578,6 +616,7 @@
 <div class="tab-bar">
   <div class="tab active" data-tab="graph">Interaction map</div>
   <div class="tab" data-tab="geo">Geographic map</div>
+  <div class="tab" data-tab="pheno">PhenoActivity</div>
   <div class="tab" data-tab="raw">Raw data</div>
 </div>
 
@@ -742,6 +781,60 @@
       </div>
       <div id="map"></div>
     </div>
+  </div>
+
+  <!-- ── PHENOACTIVITY PANEL ── -->
+  <div class="panel" id="panel-pheno" style="flex-direction:column">
+    <div class="pheno-wrap">
+      <div class="empty-state" id="empty-pheno">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+          <rect x="8" y="8" width="14" height="14" stroke="#1a1917" stroke-width="1.5"/>
+          <rect x="26" y="8" width="14" height="14" stroke="#1a1917" stroke-width="1.5"/>
+          <rect x="8" y="26" width="14" height="14" stroke="#1a1917" stroke-width="1.5"/>
+          <rect x="26" y="26" width="14" height="14" stroke="#1a1917" stroke-width="1.5"/>
+        </svg>
+        <p>Upload a spreadsheet to see phenology and activity</p>
+      </div>
+      <div id="pheno-body" style="display:none">
+        <p class="pheno-intro" id="pheno-n"></p>
+
+        <section class="pheno-card">
+          <div class="pheno-card-head">
+            <div>
+              <h2>Phenology × Activity</h2>
+              <p class="pheno-sub">How often each activity is seen on plants in each stage. Click a cell to list its observations.</p>
+            </div>
+            <div class="pheno-mode" role="group" aria-label="Heatmap values">
+              <button type="button" class="pheno-mode-btn active" data-mode="count">Count</button>
+              <button type="button" class="pheno-mode-btn" data-mode="row">% of stage</button>
+              <button type="button" class="pheno-mode-btn" data-mode="col">% of activity</button>
+            </div>
+          </div>
+          <div class="pheno-heat-legend" id="pheno-heat-legend"></div>
+          <div class="pheno-scroll" id="pheno-heatmap"></div>
+          <div id="pheno-list"></div>
+        </section>
+
+        <section class="pheno-card">
+          <h2>Activity mix by phenology stage</h2>
+          <p class="pheno-sub">Share of each activity among observations on plants in that stage.</p>
+          <div class="pheno-legend" id="pheno-bars-legend"></div>
+          <div class="pheno-scroll" id="pheno-bars"></div>
+        </section>
+
+        <section class="pheno-card">
+          <h2>Through the season</h2>
+          <p class="pheno-sub" id="pheno-season-note"></p>
+          <h3>Host plant phenology by month</h3>
+          <div class="pheno-legend" id="pheno-season-p-legend"></div>
+          <div class="pheno-scroll" id="pheno-season-p"></div>
+          <h3>Arthropod activity by month</h3>
+          <div class="pheno-legend" id="pheno-season-a-legend"></div>
+          <div class="pheno-scroll" id="pheno-season-a"></div>
+        </section>
+      </div>
+    </div>
+    <div class="pheno-tip" id="pheno-tip"></div>
   </div>
 
   <!-- ── RAW DATA PANEL ── -->
@@ -969,6 +1062,7 @@ function processData(raw) {
 
   clearClip(false);          // a fresh sheet may not match an old clip box
   rebuildActivityColors();
+  phenoColors = null; phenoSel = null;
   const allActivities = [...new Set(allData.flatMap(d => d.activities))];
   activeActivities = new Set(allActivities);
   buildFilters(groups);
@@ -977,17 +1071,18 @@ function processData(raw) {
   refreshViews();
 }
 
-// Returns the currently visible tab key ('graph' | 'geo' | 'raw').
+// Returns the currently visible tab key ('graph' | 'geo' | 'pheno' | 'raw').
 function activeTab() {
   return document.querySelector('.tab.active')?.dataset.tab;
 }
 
 // Rebuild the visible view now; flag the others to rebuild when next opened.
 function refreshViews() {
-  graphDirty = mapDirty = true;
+  graphDirty = mapDirty = phenoDirty = true;
   rawRendered = false;
   const t = activeTab();
   if (t === 'geo') { buildMap(); mapDirty = false; }
+  else if (t === 'pheno') { buildPheno(); phenoDirty = false; }
   else if (t === 'raw') { if (rawSheet.length) buildRawTable(); }
   else { buildGraph(); graphDirty = false; }
 }
@@ -1674,7 +1769,7 @@ function clearClip(rebuild = true) {
   if (clearBtn) clearBtn.style.display = 'none';
   if (rebuild) {
     refreshFilterAvailability();
-    graphDirty = mapDirty = true;
+    graphDirty = mapDirty = phenoDirty = true;
     rawRendered = false;
     refreshViews();
   }
@@ -1733,7 +1828,7 @@ function finalizeClip(a, b) {
 
   // Rebuild everything against the clip, then jump to the interaction map so
   // the user immediately sees the network for that location.
-  graphDirty = mapDirty = true;
+  graphDirty = mapDirty = phenoDirty = true;
   rawRendered = false;
   document.querySelector('.tab[data-tab="graph"]').click();
 }
@@ -1747,13 +1842,14 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
     tab.classList.add('active');
     document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
-    document.body.classList.remove('tab-graph','tab-geo','tab-raw');
+    document.body.classList.remove('tab-graph','tab-geo','tab-pheno','tab-raw');
     document.body.classList.add('tab-' + tab.dataset.tab);
     if (tab.dataset.tab === 'geo') {
       if (leafletMap) setTimeout(()=>leafletMap.invalidateSize(),50);
       if (allData.length && mapDirty) { buildMap(); mapDirty = false; }
     }
     if (tab.dataset.tab === 'graph' && allData.length && graphDirty) { buildGraph(); graphDirty = false; }
+    if (tab.dataset.tab === 'pheno' && allData.length && phenoDirty) { buildPheno(); phenoDirty = false; }
     if (tab.dataset.tab === 'raw' && rawSheet.length && !rawRendered) buildRawTable();
   });
 });
@@ -1878,7 +1974,297 @@ window.addEventListener('resize', () => {
     if (!allData.length) return;
     if (activeTab() === 'graph') buildGraph();
     else graphDirty = true;
+    if (activeTab() === 'pheno') buildPheno();
+    else phenoDirty = true;
   }, 200);
+});
+// ═══════════════════════════════════════════════════
+// PHENOACTIVITY — host plant phenology vs. arthropod activity
+// ═══════════════════════════════════════════════════
+// A row with several phenology stages counts once under each stage. Rows with
+// an unknown activity or unknown phenology are left out of these charts.
+
+// Seasonal order for the known EwA phenology stages; anything else follows,
+// most observed first.
+const PHENO_ORDER = [
+  'Dormant', 'Initial growth or bud swelling', 'Breaking leaf bud',
+  'Increasing leaf size', 'Mature/green leaf', 'Flowers or flower buds',
+  'Open flowers', 'Fruiting', 'Ripe fruits', 'Colored leaves', 'Withered',
+];
+// Validated categorical palette (fixed order; adjacent pairs CVD-safe).
+const PHENO_SERIES = ['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2'];
+const PHENO_OTHER  = '#b4b2a9';
+const PHENO_SEQ    = ['#eef5fe','#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#1757ac','#0e3d7e'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+let phenoDirty = false;
+let phenoMode = 'count';       // 'count' | 'row' | 'col'
+let phenoColors = null;        // { activity: Map, phenology: Map } fixed per sheet
+let phenoSel = null;           // {p, a} heatmap cell whose observations are listed
+
+function phenoStageName(p) { return p.startsWith('Other') ? 'Other' : p; }
+function phenoSort(vals, counts) {
+  return vals.sort((a, b) => {
+    const ia = PHENO_ORDER.indexOf(a), ib = PHENO_ORDER.indexOf(b);
+    if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    return (counts.get(b) || 0) - (counts.get(a) || 0) || a.localeCompare(b);
+  });
+}
+
+// Colors follow the entity, not the filtered rank: the 7 most observed values
+// in the whole sheet get a fixed palette slot, everything else is "Other".
+function buildPhenoColors() {
+  const top = vals => {
+    const c = new Map();
+    // A raw "Other" value always joins the gray "Other" fold.
+    vals.forEach(v => { if (v !== '-' && v !== 'Other') c.set(v, (c.get(v) || 0) + 1); });
+    return new Map([...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, PHENO_SERIES.length).map(([v], i) => [v, PHENO_SERIES[i]]));
+  };
+  phenoColors = {
+    activity:  top(allData.map(d => d.activity)),
+    phenology: top(allData.flatMap(d => d.phenologies.map(phenoStageName))),
+  };
+}
+
+function phenoRows() {
+  return filteredData()
+    .filter(d => d.activity !== '-' && d.phenologies.some(p => p !== '-'))
+    .map(d => ({ ...d, stages: [...new Set(d.phenologies.filter(p => p !== '-').map(phenoStageName))] }));
+}
+
+const phenoTip = () => document.getElementById('pheno-tip');
+function showPhenoTip(ev, html) {
+  const t = phenoTip(); t.innerHTML = html; t.style.display = 'block';
+  const w = t.offsetWidth, h = t.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + w > window.innerWidth - 8) x = ev.clientX - w - 14;
+  if (y + h > window.innerHeight - 8) y = ev.clientY - h - 14;
+  t.style.left = x + 'px'; t.style.top = y + 'px';
+}
+function hidePhenoTip() { phenoTip().style.display = 'none'; }
+
+function phenoLegend(el, colorMap, present) {
+  const items = [...colorMap.entries()].filter(([v]) => present.has(v));
+  if ([...present].some(v => !colorMap.has(v))) items.push(['Other', PHENO_OTHER]);
+  el.innerHTML = items.map(([v, c]) =>
+    `<span class="pheno-legend-item"><span class="pheno-swatch" style="background:${c}"></span>${v}</span>`).join('');
+}
+
+function buildPheno() {
+  if (!phenoColors) buildPhenoColors();
+  const rows = phenoRows();
+  const empty = document.getElementById('empty-pheno');
+  const body = document.getElementById('pheno-body');
+  empty.style.display = rows.length ? 'none' : 'flex';
+  empty.querySelector('p').textContent = allData.length
+    ? 'No observations with both phenology and activity match the current filters.'
+    : 'Upload a spreadsheet to see phenology and activity';
+  body.style.display = rows.length ? 'block' : 'none';
+  if (!rows.length) return;
+  document.getElementById('pheno-n').textContent =
+    `${rows.length.toLocaleString()} observations with both phenology and activity recorded. ` +
+    `A plant in several stages counts under each stage.`;
+  buildPhenoHeatmap(rows);
+  buildPhenoBars(rows);
+  buildPhenoSeason(rows);
+}
+
+// ── 1. Heatmap ──────────────────────────────────────
+function buildPhenoHeatmap(rows) {
+  const cell = new Map(), rowN = new Map(), colN = new Map();
+  rows.forEach(d => d.stages.forEach(p => {
+    const k = p + '\u0000' + d.activity;
+    cell.set(k, (cell.get(k) || 0) + 1);
+    rowN.set(p, (rowN.get(p) || 0) + 1);
+    colN.set(d.activity, (colN.get(d.activity) || 0) + 1);
+  }));
+  const stages = phenoSort([...rowN.keys()], rowN);
+  const acts = [...colN.keys()].sort((a, b) => colN.get(b) - colN.get(a) || a.localeCompare(b));
+  const val = (p, a) => {
+    const n = cell.get(p + '\u0000' + a) || 0;
+    if (phenoMode === 'row') return n / rowN.get(p);
+    if (phenoMode === 'col') return n / colN.get(a);
+    return n;
+  };
+  let max = 0;
+  stages.forEach(p => acts.forEach(a => { max = Math.max(max, val(p, a)); }));
+  const shade = v => v <= 0 ? '#f7f6f3'
+    : PHENO_SEQ[Math.min(PHENO_SEQ.length - 1, Math.floor(Math.sqrt(v / max) * PHENO_SEQ.length))];
+  const fmt = v => phenoMode === 'count' ? v.toLocaleString() : (v * 100).toFixed(v >= 0.1 || v === 0 ? 0 : 1) + '%';
+
+  const cw = 46, ch = 26, left = 190, top = 120;
+  const W = left + acts.length * cw + 110, H = top + stages.length * ch + 8;
+  const svg = d3.select('#pheno-heatmap').html('').append('svg').attr('width', W).attr('height', H);
+  svg.append('g').selectAll('text').data(acts).join('text')
+    .attr('class', 'pheno-axis')
+    .attr('transform', (a, i) => `translate(${left + i * cw + cw / 2 + 4},${top - 8}) rotate(-50)`)
+    .text(a => a);
+  svg.append('g').selectAll('text').data(stages).join('text')
+    .attr('class', 'pheno-axis').attr('text-anchor', 'end')
+    .attr('x', left - 10).attr('y', (p, i) => top + i * ch + ch / 2 + 4).text(p => p);
+  // row totals
+  svg.append('g').selectAll('text').data(stages).join('text')
+    .attr('class', 'pheno-total')
+    .attr('x', left + acts.length * cw + 10).attr('y', (p, i) => top + i * ch + ch / 2 + 4)
+    .text(p => rowN.get(p).toLocaleString());
+  svg.append('text').attr('class', 'pheno-total').attr('x', left + acts.length * cw + 10)
+    .attr('y', top - 8).text('Total');
+
+  const cells = [];
+  stages.forEach((p, i) => acts.forEach((a, j) => cells.push({ p, a, i, j })));
+  svg.append('g').selectAll('rect').data(cells).join('rect')
+    .attr('x', c => left + c.j * cw + 1).attr('y', c => top + c.i * ch + 1)
+    .attr('width', cw - 2).attr('height', ch - 2).attr('rx', 3)
+    .attr('fill', c => shade(val(c.p, c.a)))
+    .attr('class', c => 'pheno-cell' + (phenoSel && phenoSel.p === c.p && phenoSel.a === c.a ? ' selected' : ''))
+    .on('mousemove', (ev, c) => {
+      const n = cell.get(c.p + '\u0000' + c.a) || 0;
+      showPhenoTip(ev, `<b>${c.p}</b> × <b>${c.a}</b><br>${n.toLocaleString()} observations` +
+        `<br>${(n / rowN.get(c.p) * 100).toFixed(1)}% of ${c.p}` +
+        `<br>${(n / colN.get(c.a) * 100).toFixed(1)}% of ${c.a}`);
+    })
+    .on('mouseleave', hidePhenoTip)
+    .on('click', (ev, c) => {
+      phenoSel = (phenoSel && phenoSel.p === c.p && phenoSel.a === c.a) ? null : { p: c.p, a: c.a };
+      buildPhenoHeatmap(rows);
+    });
+  // Value labels only where the cell is large enough to matter (top quarter).
+  svg.append('g').selectAll('text').data(cells.filter(c => val(c.p, c.a) >= max * 0.25)).join('text')
+    .attr('class', 'pheno-cell-label')
+    .attr('x', c => left + c.j * cw + cw / 2).attr('y', c => top + c.i * ch + ch / 2 + 4)
+    .attr('fill', c => val(c.p, c.a) / max > 0.35 ? '#fff' : '#1a1917')
+    .text(c => fmt(val(c.p, c.a)));
+
+  // Legend: scale from 0 to max.
+  document.getElementById('pheno-heat-legend').innerHTML =
+    `<span>${fmt(0)}</span>` + PHENO_SEQ.map(c => `<span class="pheno-ramp" style="background:${c}"></span>`).join('') +
+    `<span>${fmt(max)}</span>`;
+
+  // Selected cell → observation list.
+  const list = document.getElementById('pheno-list');
+  if (!phenoSel || !rowN.has(phenoSel.p) || !colN.has(phenoSel.a)) { phenoSel = null; list.innerHTML = ''; return; }
+  const hits = rows.filter(d => d.activity === phenoSel.a && d.stages.includes(phenoSel.p));
+  const shown = hits.slice(0, 200);
+  list.innerHTML = `<div class="pheno-list-head">${hits.length.toLocaleString()} observations: <b>${phenoSel.p}</b> × <b>${phenoSel.a}</b>` +
+    (hits.length > shown.length ? ` (first ${shown.length} shown)` : '') +
+    ` <button type="button" class="pheno-list-close" id="pheno-list-close">Close ✕</button></div>` +
+    `<table class="pheno-table"><thead><tr><th>Date</th><th>Arthropod</th><th>Group</th><th>Host plant</th><th>Stage</th><th>Qty</th><th></th></tr></thead><tbody>` +
+    shown.map(d => `<tr><td>${d.date ? fmtDate(d.date) : '—'}</td><td>${d.insect}</td><td>${d.group}</td><td>${d.plant}</td>` +
+      `<td>${d.stage}</td><td>${d.qty}</td><td>${d.url !== '-' ? `<a href="${d.url}" target="_blank" rel="noopener">View</a>` : ''}</td></tr>`).join('') +
+    `</tbody></table>`;
+  document.getElementById('pheno-list-close').onclick = () => { phenoSel = null; buildPhenoHeatmap(rows); };
+}
+
+// Stack one 100%-bar of series counts. rowsFor → [{key,label,counts:Map,n}]
+function phenoStackedBars(el, groups, colorMap, opts) {
+  const keys = [...colorMap.keys()];
+  const segsOf = g => {
+    const segs = keys.filter(k => g.counts.get(k)).map(k => ({ k, n: g.counts.get(k), c: colorMap.get(k) }));
+    const other = [...g.counts.entries()].filter(([k]) => !colorMap.has(k)).reduce((t, [, n]) => t + n, 0);
+    if (other) segs.push({ k: 'Other', n: other, c: PHENO_OTHER });
+    return segs;
+  };
+  const host = d3.select(el).html('');
+  if (opts.horizontal) {
+    const left = 190, barH = 20, gap = 8, W = Math.max(520, el.clientWidth || 760), right = 60;
+    const plotW = W - left - right;
+    const svg = host.append('svg').attr('width', W).attr('height', groups.length * (barH + gap) + 24);
+    groups.forEach((g, i) => {
+      const y = i * (barH + gap);
+      svg.append('text').attr('class', 'pheno-axis').attr('text-anchor', 'end')
+        .attr('x', left - 10).attr('y', y + barH / 2 + 4).text(g.label);
+      svg.append('text').attr('class', 'pheno-total').attr('x', left + plotW + 10)
+        .attr('y', y + barH / 2 + 4).text('n=' + g.n.toLocaleString());
+      let x = left;
+      segsOf(g).forEach(s => {
+        const w = s.n / g.n * plotW;
+        svg.append('rect').attr('x', x).attr('y', y).attr('width', Math.max(0, w - 2)).attr('height', barH)
+          .attr('rx', 2).attr('fill', s.c).attr('class', 'pheno-seg')
+          .on('mousemove', ev => showPhenoTip(ev, `<b>${g.label}</b><br>${s.k}: ${s.n.toLocaleString()} (${(s.n / g.n * 100).toFixed(1)}%)`))
+          .on('mouseleave', hidePhenoTip);
+        if (w > 34) svg.append('text').attr('class', 'pheno-seg-label').attr('x', x + w / 2 - 1).attr('y', y + barH / 2 + 4)
+          .text(Math.round(s.n / g.n * 100) + '%');
+        x += w;
+      });
+    });
+    [0, 0.25, 0.5, 0.75, 1].forEach(t => svg.append('text').attr('class', 'pheno-tick')
+      .attr('x', left + t * plotW).attr('y', groups.length * (barH + gap) + 14).text(t * 100 + '%'));
+  } else {
+    const left = 44, top = 8, plotH = 180, W = Math.max(520, el.clientWidth || 760), right = 12;
+    const colW = (W - left - right) / groups.length, barW = Math.min(42, colW - 8);
+    const svg = host.append('svg').attr('width', W).attr('height', top + plotH + 40);
+    [0, 0.5, 1].forEach(t => {
+      svg.append('line').attr('class', 'pheno-grid').attr('x1', left).attr('x2', W - right)
+        .attr('y1', top + plotH * (1 - t)).attr('y2', top + plotH * (1 - t));
+      svg.append('text').attr('class', 'pheno-tick').attr('text-anchor', 'end')
+        .attr('x', left - 6).attr('y', top + plotH * (1 - t) + 4).text(t * 100 + '%');
+    });
+    groups.forEach((g, i) => {
+      const cx = left + i * colW + colW / 2;
+      svg.append('text').attr('class', 'pheno-axis').attr('text-anchor', 'middle')
+        .attr('x', cx).attr('y', top + plotH + 16).text(g.label);
+      svg.append('text').attr('class', 'pheno-total').attr('text-anchor', 'middle')
+        .attr('x', cx).attr('y', top + plotH + 30).text(g.obs ? 'n=' + g.obs.toLocaleString() : '');
+      if (!g.n) return;
+      let y = top + plotH;
+      segsOf(g).forEach(s => {
+        const h = s.n / g.n * plotH;
+        svg.append('rect').attr('x', cx - barW / 2).attr('y', y - h + 1).attr('width', barW)
+          .attr('height', Math.max(0, h - 2)).attr('rx', 2).attr('fill', s.c)
+          .attr('opacity', g.obs < 20 ? 0.45 : 1).attr('class', 'pheno-seg')
+          .on('mousemove', ev => showPhenoTip(ev, `<b>${g.label}</b> (n=${g.obs.toLocaleString()} observations)<br>${s.k}: ${s.n.toLocaleString()} (${(s.n / g.n * 100).toFixed(1)}%)` +
+            (g.obs < 20 ? '<br><i>Few observations — read with caution</i>' : '')))
+          .on('mouseleave', hidePhenoTip);
+        y -= h;
+      });
+    });
+  }
+}
+
+// ── 2. Activity mix by phenology stage ──────────────
+function buildPhenoBars(rows) {
+  const byStage = new Map();
+  rows.forEach(d => d.stages.forEach(p => {
+    if (!byStage.has(p)) byStage.set(p, new Map());
+    const m = byStage.get(p); m.set(d.activity, (m.get(d.activity) || 0) + 1);
+  }));
+  const totals = new Map([...byStage].map(([p, m]) => [p, [...m.values()].reduce((a, b) => a + b, 0)]));
+  const groups = phenoSort([...byStage.keys()], totals).map(p => ({ label: p, counts: byStage.get(p), n: totals.get(p) }));
+  phenoLegend(document.getElementById('pheno-bars-legend'), phenoColors.activity, new Set(rows.map(d => d.activity)));
+  phenoStackedBars(document.getElementById('pheno-bars'), groups, phenoColors.activity, { horizontal: true });
+}
+
+// ── 3. Season timeline ──────────────────────────────
+function buildPhenoSeason(rows) {
+  const dated = rows.filter(d => d.date);
+  const pheno = MONTHS.map(() => new Map()), act = MONTHS.map(() => new Map());
+  const phenoN = MONTHS.map(() => 0), actN = MONTHS.map(() => 0);   // stage mentions / observations
+  dated.forEach(d => {
+    const m = d.date.getMonth();
+    d.stages.forEach(p => { pheno[m].set(p, (pheno[m].get(p) || 0) + 1); phenoN[m]++; });
+    act[m].set(d.activity, (act[m].get(d.activity) || 0) + 1); actN[m]++;
+  });
+  // Trim to the months that have data (keeping the span contiguous).
+  const used = MONTHS.map((_, i) => actN[i] > 0);
+  const first = used.indexOf(true), last = used.lastIndexOf(true);
+  const span = first === -1 ? [] : MONTHS.map((_, i) => i).slice(first, last + 1);
+  // n = share denominator; obs = observations shown under the bar.
+  const mk = (series, totals) => span.map(i => ({ label: MONTHS[i], counts: series[i], n: totals[i], obs: actN[i] }));
+  document.getElementById('pheno-season-note').textContent =
+    `${dated.length.toLocaleString()} dated observations, all years combined. Faded months have fewer than 20 observations.`;
+  phenoLegend(document.getElementById('pheno-season-p-legend'), phenoColors.phenology, new Set(dated.flatMap(d => d.stages)));
+  phenoLegend(document.getElementById('pheno-season-a-legend'), phenoColors.activity, new Set(dated.map(d => d.activity)));
+  phenoStackedBars(document.getElementById('pheno-season-p'), mk(pheno, phenoN), phenoColors.phenology, {});
+  phenoStackedBars(document.getElementById('pheno-season-a'), mk(act, actN), phenoColors.activity, {});
+}
+
+document.querySelectorAll('.pheno-mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    phenoMode = btn.dataset.mode;
+    document.querySelectorAll('.pheno-mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+    buildPhenoHeatmap(phenoRows());
+  });
 });
 </script>
 </body>
