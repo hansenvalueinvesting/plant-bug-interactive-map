@@ -269,6 +269,7 @@
   }
   .filter-check input { accent-color: var(--accent); cursor: pointer; }
   .filter-check.filter-empty { opacity: 0.35; cursor: not-allowed; }
+  .filter-count { margin-left: auto; padding-left: 8px; font-family: var(--mono); font-size: 11px; color: var(--text-3); }
   .filter-check.filter-empty input { cursor: not-allowed; }
   .filter-select-all {
     border-bottom: 1px solid var(--border);
@@ -1067,7 +1068,7 @@ function buildFilters(groups) {
     const label = document.createElement('label');
     label.className = 'filter-check';
     const color = ACTIVITY_COLOR[a] || ACTIVITY_COLOR['-'];
-    label.innerHTML = `<input type="checkbox" checked data-activity="${a.replace(/"/g,'&quot;')}"/> <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${color};margin:0 4px 0 2px;vertical-align:middle"></span>${a === '-' ? 'Unknown' : a}`;
+    label.innerHTML = `<input type="checkbox" checked data-activity="${a.replace(/"/g,'&quot;')}"/> <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${color};margin:0 4px 0 2px;vertical-align:middle"></span>${a === '-' ? 'Unknown' : a}<span class="filter-count"></span>`;
     label.querySelector('input').addEventListener('change', function() {
       this.checked ? activeActivities.add(a) : activeActivities.delete(a);
       refreshSelectAll('activity-select-all', '#activity-filters input[data-activity]');
@@ -1095,7 +1096,7 @@ function buildCheckFilter(wrapId, allId, attr, values, getActive, setActive, emp
   values.forEach(v => {
     const label = document.createElement('label');
     label.className = 'filter-check';
-    label.innerHTML = `<input type="checkbox" checked data-${attr}="${v.replace(/"/g,'&quot;')}"/> ${v === '-' ? emptyLabel : v}`;
+    label.innerHTML = `<input type="checkbox" checked data-${attr}="${v.replace(/"/g,'&quot;')}"/> ${v === '-' ? emptyLabel : v}<span class="filter-count"></span>`;
     label.querySelector('input').addEventListener('change', function() {
       this.checked ? getActive().add(v) : getActive().delete(v);
       refreshSelectAll(allId, `#${wrapId} input[data-${attr}]`);
@@ -1136,8 +1137,9 @@ const FILTER_DIMS = [
 ];
 
 // For every filter group, count each option's observations once all the OTHER
-// filter groups (and any location clip) are applied, then re-sort the options
-// by that count (most first) and gray out those with none. A dimension's own
+// filter groups (and any location clip) are applied, show that count next to
+// the option, re-sort the options by it (most first) and gray out those with
+// none. A dimension's own
 // selection is ignored, so toggling a value off never hides or reorders by its
 // siblings' selection state.
 function refreshFilterAvailability() {
@@ -1153,6 +1155,7 @@ function refreshFilterAvailability() {
       const n = counts.get(v) || 0;
       input.disabled = !n;
       input.parentElement.classList.toggle('filter-empty', !n);
+      input.parentElement.querySelector('.filter-count').textContent = n;
       return { el: input.parentElement, v, n };
     });
     labels.sort((a, b) => compareByCount(a.v, a.n, b.v, b.n))
