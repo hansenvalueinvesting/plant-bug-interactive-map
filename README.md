@@ -26,8 +26,8 @@ Questions or feedback? Contact [participatoryscience@earthwiseaware.org](mailto:
 - **Geographic map** — observation locations, colored by arthropod group (the 10 most observed groups in view get colors; the rest are gray "Other"). Switch between **Pins** and **Heatmap** in the top-right. Click a pin for details.
 - **Clip Location** (Geographic map) — click **Clip Location** and drag a box on the map to limit every tab and the sidebar to observations inside it. **Clear Clip ✕** removes it.
 - **PhenoActivity** — how arthropod activity relates to host plant phenology:
-  - *Phenology × Activity* heatmap: switch between **Count**, **% of stage**, and **% of activity**; hover a cell for details, click it to list its observations.
-  - *Activity mix by phenology stage*: share of each activity for each plant stage.
-  - *Through the season*: phenology and activity by month on a shared axis.
+  - *Heatmap*: switch between **Count**, **% of stage**, and **% of activity**; hover a cell for details, click it to list its observations.
+  - *Activities by Phenology*: share of each activity for each plant stage.
+  - *Seasonal Data*: phenology and activity by month on a shared axis.
   - A plant recorded in several phenology stages counts under each stage.
 - **Raw data** — the uploaded spreadsheet rows matching the current filters, with a count of matching rows.
