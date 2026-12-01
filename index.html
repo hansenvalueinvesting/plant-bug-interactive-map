@@ -958,7 +958,7 @@ function processData(raw) {
   // Collect unique groups (include '-' so blank-group rows are explicitly
   // filterable via an "Unknown" checkbox, otherwise unchecking every group
   // still wouldn't hide them).
-  const groups = [...new Set(allData.map(d => d.group))].sort(filterSort);
+  const groups = sortByCount(d => [d.group]);
   activeGroups = new Set(groups);
   activeInsects = new Set(allData.map(d => d.insect));
   activePlants = new Set(allData.map(d => d.plant));
@@ -1008,19 +1008,15 @@ function splitMulti(s) {
     .map(x => x.toLowerCase() === 'unidentified' ? '-' : x);
 }
 
-// Sort order: 'Other' second-to-last, '-' (Unknown) last, rest alphabetical.
-function filterSort(a, b) {
+// Unique values of a filter dimension, ordered by number of observations
+// (most first; ties alphabetical). '-' (Unknown / No date) and 'Other' stay at
+// the bottom. getVals returns a row's value(s) for that dimension.
+function sortByCount(getVals) {
+  const counts = new Map();
+  for (const d of allData) for (const v of new Set(getVals(d))) counts.set(v, (counts.get(v) || 0) + 1);
   const rank = v => v === '-' ? 2 : v.toLowerCase() === 'other' ? 1 : 0;
-  const ra = rank(a), rb = rank(b);
-  if (ra !== rb) return ra - rb;
-  return a.localeCompare(b);
-}
-
-// Years sort newest-first, with '-' (no date) always last.
-function yearSort(a, b) {
-  if (a === '-') return 1;
-  if (b === '-') return -1;
-  return Number(b) - Number(a);
+  return [...counts.keys()].sort((a, b) =>
+    rank(a) - rank(b) || counts.get(b) - counts.get(a) || a.localeCompare(b));
 }
 
 // ═══════════════════════════════════════════════════
@@ -1031,30 +1027,30 @@ function buildFilters(groups) {
   buildCheckFilter('group-filters', 'group-select-all', 'group', groups,
     () => activeGroups, s => activeGroups = s);
 
-  const insects = [...new Set(allData.map(d => d.insect))].sort(filterSort);
+  const insects = sortByCount(d => [d.insect]);
   buildCheckFilter('insect-filters', 'insect-select-all', 'insect', insects,
     () => activeInsects, s => activeInsects = s);
 
-  const plants = [...new Set(allData.map(d => d.plant))].sort(filterSort);
+  const plants = sortByCount(d => [d.plant]);
   buildCheckFilter('plant-filters', 'plant-select-all', 'plant', plants,
     () => activePlants, s => activePlants = s);
 
-  const phenologies = [...new Set(allData.flatMap(d => d.phenologies))].sort(filterSort);
+  const phenologies = sortByCount(d => d.phenologies);
   buildCheckFilter('phenology-filters', 'phenology-select-all', 'phenology', phenologies,
     () => activePhenology, s => activePhenology = s);
 
-  const stages = [...new Set(allData.map(d => d.stage))].sort(filterSort);
+  const stages = sortByCount(d => [d.stage]);
   buildCheckFilter('stage-filters', 'stage-select-all', 'stage', stages,
     () => activeStages, s => activeStages = s);
 
-  const years = [...new Set(allData.map(d => d.year))].sort(yearSort);
+  const years = sortByCount(d => [d.year]);
   buildCheckFilter('year-filters', 'year-select-all', 'year', years,
     () => activeYears, s => activeYears = s, 'No date');
 
   // ── Activities ──
   const aWrap = document.getElementById('activity-filters');
   aWrap.innerHTML = '';
-  const activities = [...new Set(allData.flatMap(d => d.activities))].sort(filterSort);
+  const activities = sortByCount(d => d.activities);
   const aAll = makeSelectAllRow('activity-select-all', () => {
     const checked = document.getElementById('activity-select-all').checked;
     activeActivities = new Set(checked ? activities : []);
