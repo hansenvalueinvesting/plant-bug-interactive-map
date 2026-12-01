@@ -31,6 +31,3 @@ Questions or feedback? Contact [participatoryscience@earthwiseaware.org](mailto:
   - *Through the season*: phenology and activity by month on a shared axis.
   - A plant recorded in several phenology stages counts under each stage.
 - **Raw data** — the uploaded spreadsheet rows matching the current filters, with a count of matching rows.
-
-### 4. About
-Click **About** in the header for project background and contact information.
