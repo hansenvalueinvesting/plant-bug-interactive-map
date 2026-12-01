@@ -2129,11 +2129,11 @@ function buildPhenoHeatmap(rows) {
       phenoSel = (phenoSel && phenoSel.p === c.p && phenoSel.a === c.a) ? null : { p: c.p, a: c.a };
       buildPhenoHeatmap(rows);
     });
-  // Value labels only where the cell is large enough to matter (top quarter).
-  svg.append('g').selectAll('text').data(cells.filter(c => val(c.p, c.a) >= max * 0.25)).join('text')
+  // Value label in every cell.
+  svg.append('g').selectAll('text').data(cells).join('text')
     .attr('class', 'pheno-cell-label')
     .attr('x', c => left + c.j * cw + cw / 2).attr('y', c => top + c.i * ch + ch / 2 + 4)
-    .attr('fill', c => val(c.p, c.a) / max > 0.35 ? '#fff' : '#1a1917')
+    .attr('fill', c => { const v = val(c.p, c.a); return !v ? '#b4b2a9' : v / max > 0.35 ? '#fff' : '#1a1917'; })
     .text(c => fmt(val(c.p, c.a)));
 
   // Legend: scale from 0 to max.
