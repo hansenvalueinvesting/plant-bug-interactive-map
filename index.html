@@ -867,15 +867,15 @@ function rebuildActivityColors() {
   ACTIVITY_BG['-']    = '#f2f1ed';
 }
 
-// Geo map colors: the most frequent arthropod groups among the visible points
-// each get a distinct color; remaining groups share one color; rows with no
-// group get gray.
+// Geo map colors: colors are assigned by rank, not by group name, so any sheet
+// (with any number of groups) works. The 10 most frequent groups among the
+// visible points each get a palette color; every other point (remaining groups
+// and rows with no group) is gray and listed as "Other".
 const GROUP_PALETTE = [
-  '#c1440e','#1d5fa0','#2d6a4f','#7a4a93','#d4a017','#0f8b8d',
-  '#c43a6e','#b5651d','#4a5fa5','#3c6e47','#e07a5f','#8b3a62',
+  '#c1440e','#1d5fa0','#2d6a4f','#7a4a93','#d4a017',
+  '#0f8b8d','#c43a6e','#b5651d','#4a5fa5','#e07a5f',
 ];
-const GROUP_COLOR_OTHER = '#c9a98a';
-const GROUP_COLOR_NONE  = '#8a8880';
+const GROUP_COLOR_OTHER = '#8a8880';
 
 // Returns { colorOf(group) -> hex, legend: [{label,color,count}] } for pts.
 function buildGroupColors(pts) {
@@ -883,14 +883,12 @@ function buildGroupColors(pts) {
   for (const d of pts) counts.set(d.group, (counts.get(d.group) || 0) + 1);
   const ranked = [...counts.entries()].filter(([g]) => g !== '-')
     .sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const top = new Map(ranked.slice(0, GROUP_PALETTE.length).map(([g], i) => [g, GROUP_PALETTE[i]]));
-  const colorOf = g => g === '-' ? GROUP_COLOR_NONE : (top.get(g) || GROUP_COLOR_OTHER);
-  const legend = ranked.slice(0, GROUP_PALETTE.length)
-    .map(([g, n]) => ({ label: g, color: top.get(g), count: n }));
-  const otherN = ranked.slice(GROUP_PALETTE.length).reduce((t, [, n]) => t + n, 0);
-  const otherK = Math.max(0, ranked.length - GROUP_PALETTE.length);
-  if (otherN) legend.push({ label: `Other groups (${otherK})`, color: GROUP_COLOR_OTHER, count: otherN });
-  if (counts.get('-')) legend.push({ label: 'Unknown group', color: GROUP_COLOR_NONE, count: counts.get('-') });
+  const topRanked = ranked.slice(0, GROUP_PALETTE.length);
+  const top = new Map(topRanked.map(([g], i) => [g, GROUP_PALETTE[i]]));
+  const colorOf = g => top.get(g) || GROUP_COLOR_OTHER;
+  const legend = topRanked.map(([g, n]) => ({ label: g, color: top.get(g), count: n }));
+  const otherN = pts.length - topRanked.reduce((t, [, n]) => t + n, 0);
+  if (otherN) legend.push({ label: 'Other', color: GROUP_COLOR_OTHER, count: otherN });
   return { colorOf, legend };
 }
 
