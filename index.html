@@ -1014,9 +1014,14 @@ function splitMulti(s) {
 function sortByCount(getVals) {
   const counts = new Map();
   for (const d of allData) for (const v of new Set(getVals(d))) counts.set(v, (counts.get(v) || 0) + 1);
+  return [...counts.keys()].sort((a, b) => compareByCount(a, counts.get(a), b, counts.get(b)));
+}
+
+// Option order: options with observations before empty ones; '-' and 'Other'
+// at the bottom; then most observations first; ties alphabetical.
+function compareByCount(a, na, b, nb) {
   const rank = v => v === '-' ? 2 : v.toLowerCase() === 'other' ? 1 : 0;
-  return [...counts.keys()].sort((a, b) =>
-    rank(a) - rank(b) || counts.get(b) - counts.get(a) || a.localeCompare(b));
+  return (!na - !nb) || rank(a) - rank(b) || nb - na || a.localeCompare(b);
 }
 
 // ═══════════════════════════════════════════════════
@@ -1130,23 +1135,28 @@ const FILTER_DIMS = [
   { key:'year',      wrapId:'year-filters',      values:d=>[d.year],      pred:d=>activeYears.has(d.year) },
 ];
 
-// Gray out, in every filter group, the options that have no observation once
-// all the OTHER filter groups (and any location clip) are applied. This guides
-// the user toward selections that actually narrow the data. A dimension's own
-// selection is ignored when computing its availability, so toggling a value off
-// never hides its siblings.
+// For every filter group, count each option's observations once all the OTHER
+// filter groups (and any location clip) are applied, then re-sort the options
+// by that count (most first) and gray out those with none. A dimension's own
+// selection is ignored, so toggling a value off never hides or reorders by its
+// siblings' selection state.
 function refreshFilterAvailability() {
   FILTER_DIMS.forEach(dim => {
-    const allowed = new Set(
-      allData
-        .filter(d => inClip(d) && FILTER_DIMS.every(o => o.key === dim.key || o.pred(d)))
-        .flatMap(dim.values)
-    );
-    document.querySelectorAll(`#${dim.wrapId} input[data-${dim.key}]`).forEach(input => {
-      const empty = !allowed.has(input.dataset[dim.key]);
-      input.disabled = empty;
-      input.parentElement.classList.toggle('filter-empty', empty);
+    const counts = new Map();
+    for (const d of allData) {
+      if (!inClip(d) || !FILTER_DIMS.every(o => o.key === dim.key || o.pred(d))) continue;
+      for (const v of new Set(dim.values(d))) counts.set(v, (counts.get(v) || 0) + 1);
+    }
+    const wrap = document.getElementById(dim.wrapId);
+    const labels = [...wrap.querySelectorAll(`input[data-${dim.key}]`)].map(input => {
+      const v = input.dataset[dim.key];
+      const n = counts.get(v) || 0;
+      input.disabled = !n;
+      input.parentElement.classList.toggle('filter-empty', !n);
+      return { el: input.parentElement, v, n };
     });
+    labels.sort((a, b) => compareByCount(a.v, a.n, b.v, b.n))
+      .forEach(l => wrap.appendChild(l.el));   // select-all row stays first
   });
 }
 
@@ -1660,6 +1670,7 @@ function clearClip(rebuild = true) {
   const clearBtn = document.getElementById('clip-clear-btn');
   if (clearBtn) clearBtn.style.display = 'none';
   if (rebuild) {
+    refreshFilterAvailability();
     graphDirty = mapDirty = true;
     rawRendered = false;
     refreshViews();
@@ -1715,6 +1726,7 @@ function finalizeClip(a, b) {
   };
   exitClipMode();
   document.getElementById('clip-clear-btn').style.display = 'block';
+  refreshFilterAvailability();
 
   // Rebuild everything against the clip, then jump to the interaction map so
   // the user immediately sees the network for that location.
